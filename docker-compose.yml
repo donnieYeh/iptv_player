@@ -1,0 +1,11 @@
+services:
+  iptv-player:
+    build:
+      context: .
+    container_name: iptv-player
+    ports:
+      - "4173:4173"
+    volumes:
+      - ./src:/app/src
+    command: node src/server.js
+    restart: unless-stopped

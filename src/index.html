@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="一个面向 IPTV 直播源播放、源管理、源更新和播放诊断的专业前端工具。"
+    />
+    <title>Pulse IPTV Studio</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2333c7a6'/%3E%3Cpath d='M18 16h20c8 0 13 5 13 12s-5 12-13 12H29v8H18V16Zm11 15h8c2 0 4-1 4-3s-2-3-4-3h-8v6Z' fill='%23061412'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://iptv-org.github.io" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="stylesheet" href="./styles.css?v=20260614-4" />
+    <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+    <script defer src="./app.js?v=20260614-4"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="播放源管理">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">P</div>
+          <div>
+            <h1>Pulse IPTV Studio</h1>
+            <p>直播源播放与管理平台</p>
+          </div>
+        </div>
+
+        <section class="source-panel" aria-labelledby="source-title">
+          <div class="section-heading">
+            <h2 id="source-title">源管理</h2>
+            <button class="icon-button" id="refreshSources" type="button" title="更新当前源" aria-label="更新当前源">
+              ↻
+            </button>
+          </div>
+
+          <label class="field">
+            <span>当前源</span>
+            <select id="sourceSelect"></select>
+          </label>
+
+          <form class="add-source" id="sourceForm">
+            <label class="field">
+              <span>源名称</span>
+              <input id="sourceName" name="name" type="text" placeholder="例如：iptv-org 中国" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>M3U 地址</span>
+              <input id="sourceUrl" name="url" type="url" placeholder="https://.../index.m3u" autocomplete="off" />
+            </label>
+            <button class="primary-button" type="submit">添加源</button>
+          </form>
+
+          <div class="source-actions">
+            <button id="updateAllSources" type="button">更新全部</button>
+            <button id="removeSource" type="button">删除源</button>
+          </div>
+          <button class="catalog-button" id="updateSourceCatalog" type="button">从 GitHub 更新源目录</button>
+        </section>
+
+        <section class="status-panel" aria-labelledby="status-title">
+          <div class="section-heading">
+            <h2 id="status-title">运行状态</h2>
+            <span class="status-dot" id="healthDot" aria-hidden="true"></span>
+          </div>
+          <dl class="status-grid">
+            <div>
+              <dt>频道</dt>
+              <dd id="channelCount">0</dd>
+            </div>
+            <div>
+              <dt>收藏</dt>
+              <dd id="favoriteCount">0</dd>
+            </div>
+            <div>
+              <dt>上次更新</dt>
+              <dd id="lastUpdated">未更新</dd>
+            </div>
+            <div>
+              <dt>HLS</dt>
+              <dd id="hlsSupport">检测中</dd>
+            </div>
+            <div>
+              <dt>下载速度</dt>
+              <dd id="downloadSpeed">0 B/s</dd>
+            </div>
+            <div>
+              <dt>活跃流</dt>
+              <dd id="activeStreams">0</dd>
+            </div>
+          </dl>
+        </section>
+      </aside>
+
+      <main class="workspace">
+        <section class="player-zone" aria-label="播放器">
+          <div class="video-frame">
+            <video id="video" playsinline controls preload="metadata"></video>
+            <div class="video-empty" id="videoEmpty">
+              <strong>选择频道开始播放</strong>
+              <span>支持原生 HLS、HLS.js 回退、基础编解码能力检测和播放诊断。</span>
+            </div>
+            <div class="playback-toast" id="playbackToast" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="now-playing">
+            <div class="channel-art" id="channelArt" aria-hidden="true">TV</div>
+            <div class="channel-meta">
+              <p class="eyebrow" id="nowGroup">未选择频道</p>
+              <h2 id="nowTitle">准备播放</h2>
+              <p id="nowUrl">从左侧更新 iptv-org 源后，选择直播频道。</p>
+            </div>
+            <div class="player-actions" aria-label="播放操作">
+              <button id="favoriteToggle" type="button" title="收藏频道" aria-label="收藏频道">☆</button>
+              <button id="copyStream" type="button" title="复制流地址" aria-label="复制流地址">⧉</button>
+              <button id="openStream" type="button" title="新窗口打开流" aria-label="新窗口打开流">↗</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="library-zone" aria-label="频道库">
+          <div class="toolbar">
+            <label class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="searchInput" type="search" placeholder="搜索频道、国家、分类或语言" autocomplete="off" />
+            </label>
+            <select id="groupFilter" aria-label="按分组筛选">
+              <option value="">全部分组</option>
+            </select>
+            <select id="qualityFilter" aria-label="按清晰度筛选">
+              <option value="">全部清晰度</option>
+              <option value="hd">HD / FHD</option>
+              <option value="sd">SD / 未标注</option>
+            </select>
+            <label class="toggle-filter">
+              <input id="favoritesOnly" type="checkbox" />
+              <span>仅收藏</span>
+            </label>
+          </div>
+
+          <div class="content-grid">
+            <div class="channel-list" id="channelList" role="list" aria-label="频道列表"></div>
+
+            <aside class="inspector" aria-label="播放诊断">
+              <div class="tabs" role="tablist" aria-label="详情视图">
+                <button class="tab active" data-tab="details" type="button" role="tab" aria-selected="true">详情</button>
+                <button class="tab" data-tab="diagnostics" type="button" role="tab" aria-selected="false">诊断</button>
+              </div>
+
+              <div class="tab-panel active" id="detailsPanel" role="tabpanel">
+                <h2>频道信息</h2>
+                <dl class="detail-list" id="detailsList">
+                  <div><dt>名称</dt><dd>未选择</dd></div>
+                  <div><dt>分组</dt><dd>未选择</dd></div>
+                  <div><dt>来源</dt><dd>未选择</dd></div>
+                  <div><dt>格式</dt><dd>未检测</dd></div>
+                </dl>
+              </div>
+
+              <div class="tab-panel" id="diagnosticsPanel" role="tabpanel">
+                <h2>播放诊断</h2>
+                <div class="codec-grid" id="codecGrid"></div>
+                <ol class="event-log" id="eventLog"></ol>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

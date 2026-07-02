@@ -1,0 +1,10 @@
+.git
+.agents
+.codex
+.playwright-mcp
+node_modules
+*.log
+Dockerfile
+docker-compose.yml
+README.md
+nginx.conf
